@@ -1,0 +1,224 @@
+---
+name: Predictive Telemetry Core
+colors:
+  surface: '#f8f9ff'
+  surface-dim: '#cbdbf5'
+  surface-bright: '#f8f9ff'
+  surface-container-lowest: '#ffffff'
+  surface-container-low: '#eff4ff'
+  surface-container: '#e5eeff'
+  surface-container-high: '#dce9ff'
+  surface-container-highest: '#d3e4fe'
+  on-surface: '#0b1c30'
+  on-surface-variant: '#444651'
+  inverse-surface: '#213145'
+  inverse-on-surface: '#eaf1ff'
+  outline: '#757682'
+  outline-variant: '#c5c5d3'
+  surface-tint: '#4059aa'
+  primary: '#00236f'
+  on-primary: '#ffffff'
+  primary-container: '#1e3a8a'
+  on-primary-container: '#90a8ff'
+  inverse-primary: '#b6c4ff'
+  secondary: '#0051d5'
+  on-secondary: '#ffffff'
+  secondary-container: '#316bf3'
+  on-secondary-container: '#fefcff'
+  tertiary: '#222a3e'
+  on-tertiary: '#ffffff'
+  tertiary-container: '#384055'
+  on-tertiary-container: '#a4acc5'
+  error: '#ba1a1a'
+  on-error: '#ffffff'
+  error-container: '#ffdad6'
+  on-error-container: '#93000a'
+  primary-fixed: '#dce1ff'
+  primary-fixed-dim: '#b6c4ff'
+  on-primary-fixed: '#00164e'
+  on-primary-fixed-variant: '#264191'
+  secondary-fixed: '#dbe1ff'
+  secondary-fixed-dim: '#b4c5ff'
+  on-secondary-fixed: '#00174b'
+  on-secondary-fixed-variant: '#003ea8'
+  tertiary-fixed: '#dae2fd'
+  tertiary-fixed-dim: '#bec6e0'
+  on-tertiary-fixed: '#131b2e'
+  on-tertiary-fixed-variant: '#3f465c'
+  background: '#f8f9ff'
+  on-background: '#0b1c30'
+  surface-variant: '#d3e4fe'
+typography:
+  display-lg:
+    fontFamily: Inter
+    fontSize: 32px
+    fontWeight: '700'
+    lineHeight: 40px
+    letterSpacing: -0.02em
+  display-lg-mobile:
+    fontFamily: Inter
+    fontSize: 24px
+    fontWeight: '700'
+    lineHeight: 32px
+    letterSpacing: -0.01em
+  headline-lg:
+    fontFamily: Inter
+    fontSize: 24px
+    fontWeight: '600'
+    lineHeight: 32px
+    letterSpacing: -0.015em
+  headline-md:
+    fontFamily: Inter
+    fontSize: 20px
+    fontWeight: '600'
+    lineHeight: 28px
+    letterSpacing: -0.01em
+  headline-sm:
+    fontFamily: Inter
+    fontSize: 16px
+    fontWeight: '600'
+    lineHeight: 24px
+    letterSpacing: -0.005em
+  body-lg:
+    fontFamily: Inter
+    fontSize: 16px
+    fontWeight: '400'
+    lineHeight: 24px
+    letterSpacing: 0em
+  body-md:
+    fontFamily: Inter
+    fontSize: 14px
+    fontWeight: '400'
+    lineHeight: 20px
+    letterSpacing: 0em
+  body-sm:
+    fontFamily: Inter
+    fontSize: 12px
+    fontWeight: '400'
+    lineHeight: 16px
+    letterSpacing: 0.005em
+  label-md:
+    fontFamily: Inter
+    fontSize: 12px
+    fontWeight: '500'
+    lineHeight: 16px
+    letterSpacing: 0.01em
+  label-sm:
+    fontFamily: Inter
+    fontSize: 11px
+    fontWeight: '600'
+    lineHeight: 14px
+    letterSpacing: 0.04em
+  metric-numeral:
+    fontFamily: Inter
+    fontSize: 28px
+    fontWeight: '600'
+    lineHeight: 32px
+    letterSpacing: -0.02em
+rounded:
+  sm: 0.125rem
+  DEFAULT: 0.25rem
+  md: 0.375rem
+  lg: 0.5rem
+  xl: 0.75rem
+  full: 9999px
+spacing:
+  gutter: 1rem
+  gutter-desktop: 1.5rem
+  margin: 1rem
+  margin-desktop: 2rem
+  space-xs: 0.25rem
+  space-sm: 0.5rem
+  space-md: 1rem
+  space-lg: 1.5rem
+  space-xl: 2rem
+---
+
+## Brand & Style
+
+The design system embodies a dependable, institutional telemetry and infrastructure intelligence visual identity. It targets mission-critical operations teams: site reliability engineers, data center infrastructure technicians, and enterprise cloud operators. 
+
+The aesthetic strictly balances high data density with calm clarity. It adheres to an elevated Modern Corporate style—grounded, highly structural, and unobtrusive. Visual hierarchy is achieved through precise hairline borders, clean planar separation, and high-legibility typographic scale rather than dramatic theatrical flourishes or heavy ambient depth. Every interface element reinforces system reliability, absolute uptime, and deterministic operational states.
+
+## Colors
+
+The palette is engineered for prolonged operational monitoring under variable ambient lighting conditions. The canvas anchors to an ultra-light slate foundation (`#F8FAFC`), while cards and active data panels rest on crisp, opaque white (`#FFFFFF`) to ensure uncompromised contrast.
+
+### Palette Architecture
+- **Primary (`#1E3A8A`)**: Deep Navy serving as the system's structural anchor, used for primary navigation chrome, authoritative actions, and selected operational scopes.
+- **Secondary (`#2563EB`)**: Cobalt accent deployed for high-intent interactive targets, active tabs, timeline scrubbing heads, and selected metric traces.
+- **Tertiary (`#0F172A`)**: Deep slate for maximum legibility headers, high-criticality metric displays, and baseline metric values.
+- **Neutral (`#64748B`)**: Mid-tone slate for supporting metadata, structural column headers, auxiliary axis markers, and inactive states.
+- **Borders & Dividers**: Defined by `#E2E8F0` hairline strokes that maintain grid separation without cluttering analytical density.
+
+### Status & Semantic Indicators
+Telemetry dashboards require immediate, unambiguous semantic communication:
+- **Operational / Normal**: Emerald (`#10B981`) indicates optimal rack health, low latency, and stable thermal bands.
+- **Warning / Degraded**: Amber (`#F59E0B`) denotes impending threshold breeches, transient packet loss, or thermal drift.
+- **Critical Alert / Maintenance Required**: Crimson (`#EF4444`) commands instant attention for hardware failures, node evictions, and automatic failovers.
+- **Neutral State**: Slate (`#94A3B8`) indicates idle resources, decommissioned chassis, or paused ingest pipelines.
+
+## Typography
+
+Typography prioritizes utility, dense tabular alignment, and swift parsing under stress. The system relies entirely on `Inter` across all structural tiers to preserve optical consistency.
+
+### Typographic Guidelines
+- **Tabular Figures**: For metric panels, server serials, timestamps, and continuous log streams, `font-variant-numeric: tabular-nums` is mandatory to guarantee vertical column alignment across dynamically shifting telemetry values.
+- **Hierarchy Rules**: Primary metrics employ `metric-numeral` paired with uppercase `label-sm` tracking tokens to prevent visual ambiguity between titles and live counter values.
+- **Micro-copy & Status**: Secondary rack details and timestamp watermarks use `body-sm` in neutral slate (`#64748B`), preserving `#0F172A` solely for active readings and operational states.
+
+## Layout & Spacing
+
+The layout model is governed by a responsive 12-column fluid grid system with fixed proportional outer canvas margins. Spacing strictly utilizes an 8pt base grid (with a 4pt sub-unit for tight telemetry items).
+
+### Responsive Adaptation
+- **Desktop (>= 1280px)**: 12 columns, `1.5rem` gutters, `2rem` outer margin. Allows side-by-side node telemetry graphs, persistent left navigation (fixed width `260px`), and high-density telemetry tables.
+- **Tablet (768px - 1279px)**: 8 columns, `1rem` gutters, `1.5rem` outer margin. Navigation transitions to a compact rail (`64px`); complex rack layouts fold into dual-column cards.
+- **Mobile (< 768px)**: 4 columns, `0.75rem` gutters, `1rem` outer margin. Server rack trees collapse into sequential accordions; multi-metric sparklines stack linearly into single-column cards.
+
+## Elevation & Depth
+
+Visual hierarchy within this design system relies on planar contrast and structural outlines rather than heavy drop shadows. This prevents optical muddying when dozens of server status cards are presented simultaneously.
+
+### Hierarchy Levels
+- **Canvas Base (Tier 0)**: Background `#F8FAFC`. Zero elevation, zero shadows.
+- **Structured Card Container (Tier 1)**: Crisp `#FFFFFF` surface bounded by a continuous `1px solid #E2E8F0` border. No drop shadow is applied in default states to keep dense operational data sharp.
+- **Interactive Hover & Transient Focus (Tier 2)**: Maintained on `#FFFFFF`, accented with a focused hairline border shift to `#2563EB` or an ambient outline shadow: `0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04)`.
+- **Flyouts, Dropdowns & Modals (Tier 3)**: Raised panels receive an engineered clean edge shadow: `0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.03)` with a precise `1px solid #CBD5E1` boundary.
+
+## Shapes
+
+The design system incorporates a disciplined, subtle curvature (`roundedness: 1`), conveying enterprise precision and high structural integrity.
+
+### Corner Radius Implementation
+- **Standard Surfaces**: Base cards, metric widgets, and input fields utilize `0.25rem` (4px). This soft corner softens visual harshness without degrading tabular grid line cohesion.
+- **Interactive Controls & Buttons**: Maintain `0.25rem` (4px) to present an architectural, intentional industrial aesthetic.
+- **Pill Elements (Exceptions)**: Telemetry status tags, operational badges, and micro-indicator capsules utilize full pill shapes (`9999px`) to create clear shape differentiation between static structural cards and categorical state metadata.
+
+## Components
+
+### Buttons
+- **Primary**: Deep Navy background (`#1E3A8A`), white text, `4px` border radius, `0.5rem 1rem` padding. On hover, background shifts to `#172554`. Focused states produce a `2px` offset ring in `#2563EB`.
+- **Secondary / Outline**: White background, `1px solid #E2E8F0`, slate text (`#334155`). On hover, background shifts to `#F8FAFC` with border `#CBD5E1`.
+- **Destructive**: Crisp white base with `1px solid #EF4444` border and `#EF4444` text. On hover, background shifts to `#FEF2F2`.
+
+### Telemetry Status Chips
+- Height `20px` to `24px`, pill-shaped (`9999px`), uppercase `label-sm` typography with tracking.
+- **Normal**: Background `#ECFDF5`, text `#065F46`, paired with a solid 6px emerald dot (`#10B981`).
+- **Alert**: Background `#FEF2F2`, text `#991B1B`, paired with a pulsing 6px red beacon (`#EF4444`).
+- **Warning**: Background `#FFFBEB`, text `#92400E`, paired with a solid 6px amber dot (`#F59E0B`).
+
+### Metric Cards & Micro-Sparklines
+- Background `#FFFFFF`, `1px solid #E2E8F0`, `4px` border radius, padding `1rem`.
+- Features an upper header row with parameter title (`label-md` in `#64748B`), current telemetry metric (`metric-numeral` in `#0F172A`), and an inline vector sparkline (height `32px`, stroke width `1.5px`, fill subtle vertical gradient dropping to 0 opacity).
+
+### Input Fields & Filter Triggers
+- Background `#FFFFFF`, `1px solid #CBD5E1`, text `#0F172A`, placeholder `#94A3B8`.
+- Height strictly standard at `36px` for dense data filtering rows. Focus ring uses `#2563EB` with `0 0 0 1px #2563EB`.
+
+### Tables & Server Telemetry Grids
+- Flat horizontal borders only (`1px solid #E2E8F0`). Table headers use `#F8FAFC` background, `label-sm` text, `32px` row height.
+- Table body rows strictly `44px` height for density, alternating hover background to `#F1F5F9`. Critical error rows adopt a persistent `3px` left-border accent in Crimson (`#EF4444`).
+
+### Checkboxes & Toggle Radios
+- Size `16px x 16px`, `2px` corner radius. Unchecked border `#CBD5E1`. Checked state uses background `#1E3A8A` with a white check glyph.

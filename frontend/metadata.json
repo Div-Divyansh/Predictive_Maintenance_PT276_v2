@@ -1,0 +1,6 @@
+{
+  "name": "Data Centre Predictive Maintenance Monitor",
+  "description": "Predictive Maintenance System for Data Centre Servers (Project ID: PT276, School of CSE, IILM University). Real-time telemetry monitoring, Remaining Useful Life (RUL) forecasting, and rack anomaly detection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
