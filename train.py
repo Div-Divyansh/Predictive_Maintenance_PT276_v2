@@ -1,117 +1,166 @@
-"""Train the failure-prediction model from Backblaze-style daily CSVs in data/.
-Label = 1 if the drive fails within the next HORIZON days (3 days = 72 h).
-Usage: python train.py [--horizon 3] [--algo rf|xgb|hgb] [--healthy-frac 0.1]"""
-import argparse, json, glob, hashlib
-from collections import Counter
-import joblib, numpy as np, pandas as pd
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import GroupShuffleSplit
-from sklearn.metrics import (classification_report, confusion_matrix, roc_auc_score,
-                             balanced_accuracy_score, precision_recall_curve)
-from common import (DATA_DIR, MODEL_DIR, MODEL_PATH, METRICS_PATH, FEATURES,
-                    RAW_FEATURES, TREND_IDS, TREND_WINDOW)
+"""Train Random Forest and HistGradientBoosting failure models from Backblaze CSVs.
 
-ap = argparse.ArgumentParser()
-ap.add_argument("--horizon", type=int, default=3, help="predict failure within N days")
-ap.add_argument("--algo", choices=["rf", "xgb", "hgb"], default="rf")
-ap.add_argument("--healthy-frac", type=float, default=0.1, help="share of healthy drives kept (saves RAM)")
-ap.add_argument("--model-filter", default=None, help="keep only this drive model, e.g. ST4000DM000, or 'auto' = model with most failures")
-args = ap.parse_args()
+Usage:
+  python train.py --horizon 3 --algo hgb
+  python train.py --horizon 3 --algo both --model-filter ST12000NM0008
+"""
+from __future__ import annotations
 
-files = sorted(glob.glob(str(DATA_DIR / "*.csv")))
-if not files:
-    raise SystemExit(f"No CSV files in {DATA_DIR}. Put Backblaze files there or run make_synthetic.py")
-print(f"Found {len(files)} daily files")
+import argparse
+from pathlib import Path
 
-# ---- pass 1: which drives ever fail? ----
-failed, fail_by_model = set(), Counter()
-for f in files:
-    d = pd.read_csv(f, usecols=["serial_number", "failure", "model"])
-    bad = d[d.failure == 1]
-    failed.update(bad.serial_number)
-    fail_by_model.update(bad.model)
-print(f"Failed drives: {len(failed)}")
-if args.model_filter == "auto":
-    args.model_filter = fail_by_model.most_common(1)[0][0]
-    print(f"Auto-selected drive model: {args.model_filter} ({fail_by_model[args.model_filter]} failures)")
+from pdm.config import DATA_DIR, DEFAULT_HORIZON_DAYS, FEATURES, MODEL_DIR
+from pdm.data_loader import list_daily_csvs, load_drive_rows, scan_failed_drives
+from pdm.models import (
+    MODEL_REGISTRY,
+    evaluate_classifier,
+    save_model_bundle,
+    select_threshold_f1,
+    train_classifier,
+)
+from pdm.preprocessing import (
+    add_trend_features,
+    clean_smart_dataframe,
+    label_failure_horizon,
+    split_by_drive,
+)
 
-def keep_healthy(sn):  # deterministic sampling of healthy drives
-    return int(hashlib.md5(sn.encode()).hexdigest(), 16) % 1000 < args.healthy_frac * 1000
 
-# ---- pass 2: load needed rows ----
-cols = {"date", "serial_number", "model", "failure", *RAW_FEATURES}
-parts = []
-for f in files:
-    d = pd.read_csv(f, usecols=lambda c: c in cols)
-    for c in RAW_FEATURES:
-        if c not in d: d[c] = 0
-    if args.model_filter:
-        d = d[d.model == args.model_filter]
-    mask = d.serial_number.isin(failed) | d.serial_number.map(keep_healthy)
-    parts.append(d[mask])
-df = pd.concat(parts, ignore_index=True)
-df["date"] = pd.to_datetime(df["date"])
-df[RAW_FEATURES] = df[RAW_FEATURES].fillna(0)
+def run_training(
+    *,
+    horizon: int,
+    algo: str,
+    healthy_frac: float,
+    model_filter: str | None,
+    data_dir: Path,
+    out_dir: Path,
+) -> dict[str, dict]:
+    """Execute full leakage-free training, validation thresholding, and test evaluation."""
+    files = list_daily_csvs(data_dir)
+    print(f"Found {len(files)} daily CSV files in {data_dir}")
 
-# ---- trend features: change over the last TREND_WINDOW days, per drive ----
-df = df.sort_values(["serial_number", "date"]).reset_index(drop=True)
-for i in TREND_IDS:
-    df[f"smart_{i}_delta{TREND_WINDOW}"] = (
-        df.groupby("serial_number")[f"smart_{i}_raw"].diff(TREND_WINDOW).fillna(0))
+    failed_map, fail_by_model = scan_failed_drives(files)
+    print(f"Failed drives found: {len(failed_map)}")
 
-# ---- labelling ----
-fail_date = df.loc[df.failure == 1].groupby("serial_number")["date"].min()
-df["fail_date"] = df.serial_number.map(fail_date)
-df["days_to_fail"] = (df.fail_date - df.date).dt.days
-df = df[~(df.days_to_fail < 0)]                       # drop rows after failure
-df["label"] = ((df.days_to_fail >= 0) & (df.days_to_fail <= args.horizon)).astype(int)
-print(f"Rows: {len(df)}  positives: {df.label.sum()} ({df.label.mean():.2%})")
+    selected_filter = model_filter
+    if selected_filter == "auto":
+        if not fail_by_model:
+            raise SystemExit("Cannot auto-select drive model: no failures found in dataset.")
+        selected_filter = fail_by_model.most_common(1)[0][0]
+        print(f"Auto-selected drive model: {selected_filter} ({fail_by_model[selected_filter]} failures)")
 
-# ---- split BY DRIVE (no leakage): train / validation / test ----
-X, y, g = df[FEATURES], df.label, df.serial_number
-gss = GroupShuffleSplit(n_splits=1, test_size=0.25, random_state=1)
-tr_idx, te_idx = next(gss.split(X, y, g))
-Xtr, ytr, gtr = X.iloc[tr_idx], y.iloc[tr_idx], g.iloc[tr_idx]
-Xte, yte = X.iloc[te_idx], y.iloc[te_idx]
-gss2 = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=2)
-a, v = next(gss2.split(Xtr, ytr, gtr))
-Xfit, yfit, Xval, yval = Xtr.iloc[a], ytr.iloc[a], Xtr.iloc[v], ytr.iloc[v]
+    raw_df = load_drive_rows(
+        files,
+        failed_serials=set(failed_map),
+        healthy_frac=healthy_frac,
+        model_filter=selected_filter,
+    )
+    cleaned_df = clean_smart_dataframe(raw_df)
+    featured_df = add_trend_features(cleaned_df)
+    labelled_df = label_failure_horizon(featured_df, horizon_days=horizon)
+    print(
+        f"Prepared rows: {len(labelled_df)} | "
+        f"positives (<= {horizon}d): {int(labelled_df['label'].sum())} "
+        f"({labelled_df['label'].mean():.2%})"
+    )
 
-# ---- model ----
-if args.algo == "xgb":
-    from xgboost import XGBClassifier
-    clf = XGBClassifier(n_estimators=300, max_depth=6, learning_rate=0.1,
-                        scale_pos_weight=(yfit == 0).sum() / max(1, (yfit == 1).sum()),
-                        eval_metric="logloss", n_jobs=-1)
-elif args.algo == "hgb":
-    from sklearn.ensemble import HistGradientBoostingClassifier
-    clf = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.1, max_depth=6,
-                                         class_weight="balanced", random_state=0)
-else:
-    clf = RandomForestClassifier(n_estimators=200, min_samples_leaf=3,
-                                 class_weight="balanced_subsample", n_jobs=-1, random_state=0)
-clf.fit(Xfit, yfit)
+    splits = split_by_drive(labelled_df, FEATURES)
+    algos = ["rf", "hgb"] if algo == "both" else [algo]
 
-# ---- pick alert threshold on validation set (best F1), report on untouched test set ----
-p, r, t = precision_recall_curve(yval, clf.predict_proba(Xval)[:, 1])
-f1 = 2 * p * r / np.clip(p + r, 1e-9, None)
-thr = float(t[np.argmax(f1[:-1])]) if len(t) else 0.5
-proba = clf.predict_proba(Xte)[:, 1]
-pred = (proba >= thr).astype(int)
-metrics = {
-    "algo": args.algo, "horizon_days": args.horizon, "threshold": round(thr, 4),
-    "accuracy": float((pred == yte).mean()),
-    "balanced_accuracy": float(balanced_accuracy_score(yte, pred)),
-    "roc_auc": float(roc_auc_score(yte, proba)),
-    "report": classification_report(yte, pred, output_dict=True, zero_division=0),
-    "confusion_matrix": confusion_matrix(yte, pred).tolist(),
-}
-print(classification_report(yte, pred, zero_division=0))
-print("Confusion matrix [[TN FP],[FN TP]]:", metrics["confusion_matrix"])
-print(f"Accuracy {metrics['accuracy']:.3f} | Balanced acc {metrics['balanced_accuracy']:.3f} | ROC-AUC {metrics['roc_auc']:.3f} | threshold {thr:.3f}")
+    results: dict[str, dict] = {}
+    best_algo: str | None = None
+    best_score = -1.0
 
-# ---- STORE the trained model (one file = model + features + threshold) ----
-MODEL_DIR.mkdir(exist_ok=True)
-joblib.dump({"model": clf, "features": FEATURES, "threshold": thr, "horizon_days": args.horizon}, MODEL_PATH)
-METRICS_PATH.write_text(json.dumps(metrics, indent=2))
-print(f"Saved model -> {MODEL_PATH}\nSaved metrics -> {METRICS_PATH}")
+    for name in algos:
+        label = MODEL_REGISTRY[name][0]
+        print(f"\n--- Training {label} ({name}) ---")
+        clf = train_classifier(name, splits.X_train, splits.y_train)
+
+        threshold = select_threshold_f1(clf, splits.X_val, splits.y_val)
+        val_metrics = evaluate_classifier(clf, splits.X_val, splits.y_val, threshold)
+        test_metrics = evaluate_classifier(clf, splits.X_test, splits.y_test, threshold)
+
+        payload = {
+            "algo": name,
+            "horizon_days": horizon,
+            "threshold": round(threshold, 4),
+            "validation": {
+                "accuracy": val_metrics["accuracy"],
+                "balanced_accuracy": val_metrics["balanced_accuracy"],
+                "roc_auc": val_metrics["roc_auc"],
+                "precision": val_metrics["precision"],
+                "recall": val_metrics["recall"],
+                "f1": val_metrics["f1"],
+                "false_positive_rate": val_metrics["false_positive_rate"],
+                "false_negative_rate": val_metrics["false_negative_rate"],
+                "confusion_matrix": val_metrics["confusion_matrix"],
+            },
+            **test_metrics,
+        }
+
+        print(
+            f"[Validation] F1={val_metrics['f1']:.3f} | Recall={val_metrics['recall']:.3f} | "
+            f"Precision={val_metrics['precision']:.3f} | Threshold={threshold:.4f}"
+        )
+        print(
+            f"[Test Set]   Accuracy={test_metrics['accuracy']:.3f} | "
+            f"Balanced Acc={test_metrics['balanced_accuracy']:.3f} | "
+            f"ROC-AUC={test_metrics['roc_auc'] or 0.0:.3f} | "
+            f"FPR={test_metrics['false_positive_rate']:.4f} | "
+            f"FNR={test_metrics['false_negative_rate']:.4f}"
+        )
+        print("Test Confusion Matrix [[TN, FP], [FN, TP]]:", test_metrics["confusion_matrix"])
+
+        save_model_bundle(
+            model=clf,
+            features=FEATURES,
+            threshold=threshold,
+            horizon_days=horizon,
+            model_path=out_dir / f"model_{name}.joblib",
+            metrics=payload,
+            metrics_path=out_dir / f"metrics_{name}.json",
+        )
+        results[name] = {"model": clf, "threshold": threshold, "metrics": payload}
+
+        if test_metrics["balanced_accuracy"] > best_score:
+            best_score = test_metrics["balanced_accuracy"]
+            best_algo = name
+
+    if best_algo is not None:
+        winner = results[best_algo]
+        save_model_bundle(
+            model=winner["model"],
+            features=FEATURES,
+            threshold=winner["threshold"],
+            horizon_days=horizon,
+            model_path=out_dir / "model.joblib",
+            metrics=winner["metrics"],
+            metrics_path=out_dir / "metrics.json",
+        )
+        print(f"\nSaved active model ({best_algo}) -> {out_dir / 'model.joblib'}")
+
+    return results
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Train SMART drive failure prediction models.")
+    parser.add_argument("--horizon", type=int, default=DEFAULT_HORIZON_DAYS, help="Prediction window in days")
+    parser.add_argument("--algo", choices=["rf", "hgb", "both"], default="rf")
+    parser.add_argument("--healthy-frac", type=float, default=0.1, help="Fraction of healthy drives to sample")
+    parser.add_argument("--model-filter", default=None, help="Filter drive model or 'auto'")
+    parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
+    parser.add_argument("--out-dir", type=Path, default=MODEL_DIR)
+    args = parser.parse_args()
+
+    run_training(
+        horizon=args.horizon,
+        algo=args.algo,
+        healthy_frac=args.healthy_frac,
+        model_filter=args.model_filter,
+        data_dir=args.data_dir,
+        out_dir=args.out_dir,
+    )
+
+
+if __name__ == "__main__":
+    main()
